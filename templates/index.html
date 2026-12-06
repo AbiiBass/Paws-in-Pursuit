@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Hide &amp; Seek Safari</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%90%BE%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<div id="app">
+  <!-- one canvas draws both the lobby room and the game world -->
+  <canvas id="game"></canvas>
+
+  <!-- ============ 1. LOGIN + AVATAR DESIGNER ============ -->
+  <section id="screen-login" class="screen active">
+    <div class="wrap">
+      <h1 class="logo">Hide <small>&amp;</small> Seek <em>Safari</em></h1>
+      <div class="card designer">
+        <div class="preview-col">
+          <div class="stage"><canvas id="preview" width="280" height="360"></canvas></div>
+          <button class="btn small ghost" id="btn-random" type="button">🎲 Surprise me</button>
+          <label class="field">Name your animal
+            <input id="name-input" maxlength="14" placeholder="e.g. Sneaky Sam" autocomplete="off">
+          </label>
+          <button class="btn big" id="btn-login" type="button">Log in &amp; play</button>
+        </div>
+        <div class="options">
+          <h3>Animal <span class="muted">(each one comes in its own outfit)</span></h3>
+          <div id="opt-animals" class="animal-grid"></div>
+          <h3>Top</h3>
+          <div id="opt-top" class="chips"></div>
+          <div id="opt-topcolor" class="swatches"></div>
+          <h3>Bottoms</h3>
+          <div id="opt-bottom" class="chips"></div>
+          <div id="opt-bottomcolor" class="swatches"></div>
+          <h3>Hat</h3>
+          <div id="opt-hat" class="chips"></div>
+          <h3>Glasses</h3>
+          <div id="opt-glasses" class="chips"></div>
+          <h3>Accessory</h3>
+          <div id="opt-acc" class="chips"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 2. CREATE / JOIN ============ -->
+  <section id="screen-menu" class="screen">
+    <div class="wrap narrow">
+      <h1 class="logo small">Hide <small>&amp;</small> Seek <em>Safari</em></h1>
+      <div class="card menu-card">
+        <div class="stage small"><canvas id="menu-preview" width="170" height="220"></canvas></div>
+        <h2>Hi, <span id="menu-name"></span>!</h2>
+        <button class="btn big coral" id="btn-create" type="button">Create a room</button>
+        <div class="or">or join your friends</div>
+        <div class="join-row">
+          <input id="code-input" maxlength="5" placeholder="CODE" autocomplete="off" spellcheck="false">
+          <button class="btn sky" id="btn-join" type="button">Join room</button>
+        </div>
+        <button class="btn ghost small" id="btn-logout" type="button">Change look or name</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 3. LOBBY (a room you can walk around in) ============ -->
+  <section id="screen-lobby" class="screen">
+    <div id="lobby-top">
+      <div class="code-chip">Room code <b id="room-code">-----</b>
+        <button class="btn small sky" id="btn-copy" type="button">Copy</button></div>
+      <div class="pill" id="lobby-count">1 player</div>
+    </div>
+    <div class="top-right">
+      <button class="btn small ghost" id="btn-help" type="button">How to play</button>
+      <button class="btn small ghost" id="btn-leave-lobby" type="button">Leave</button>
+    </div>
+    <div id="lobby-bottom">
+      <div id="lobby-hint" class="pill hint"></div>
+      <div class="row">
+        <button class="btn" id="btn-maps" type="button">Map: Meadow</button>
+        <button class="btn big" id="btn-start" type="button">Start game</button>
+      </div>
+      <div id="lobby-note" class="muted-on-dark"></div>
+    </div>
+
+    <div id="map-panel" class="overlay hidden">
+      <div class="card panel">
+        <h2>Choose a map <span class="muted" id="map-note"></span></h2>
+        <div id="map-picker" class="map-grid"></div>
+        <button class="btn" id="btn-maps-close" type="button">Done</button>
+      </div>
+    </div>
+    <div id="help-panel" class="overlay hidden">
+      <div class="card panel">
+        <h2>How to play</h2>
+        <ul class="howto-list">
+          <li><b>Lobby:</b> walk around with WASD or the arrow keys. Press <b>E</b> (or click) at the desk for a <b>paper plane</b> and at the machine for a <b>snowball</b>. Click a player or press <b>F</b> to throw it.</li>
+          <li><b>Space</b> pushes anyone close by. If you both press Space, you fight.</li>
+          <li><b>Game:</b> one player is the seeker. They close their eyes for 15 seconds while everyone hides.</li>
+          <li><b>Hide in a bush</b> by standing near the middle of it. The seeker can't see you, but other hiders still see your name, so find a friend's bush and shove them out.</li>
+          <li><b>The seeker</b> only sees a small circle of light. Touch a hider to catch them. Rustling bushes show up as leaves at the edge of the light.</li>
+          <li>Found players become ghosts and can see every hider. Each replay passes the seeker role to the next player.</li>
+        </ul>
+        <button class="btn" id="btn-help-close" type="button">Got it</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 4. GAME ============ -->
+  <section id="screen-game" class="screen">
+    <div id="hud-top">
+      <div class="pill" id="hud-role">Hider</div>
+      <div class="pill big-pill"><span id="hud-phase">Hiding</span> <b id="hud-timer">0:15</b></div>
+      <div class="pill" id="hud-found">0/0 found</div>
+    </div>
+    <div id="hud-players" class="pill-list"></div>
+    <div id="hidden-chip" class="chip-float hidden">🌿 Hidden</div>
+    <div id="banner" class="banner"></div>
+    <div id="blind" class="blind hidden">
+      <div class="blind-inner">
+        <div class="blind-count" id="blind-count">15</div>
+        <p>Eyes closed! Count down while everyone hides.</p>
+      </div>
+    </div>
+    <div id="hud-bottom">
+      <div id="hint" class="pill hint"></div>
+      <button id="atk" class="atk" type="button" aria-label="Attack (Space)"><span>Space</span></button>
+    </div>
+    <button id="btn-leave-game" class="btn small ghost leave-game" type="button">Leave</button>
+    <div id="results" class="overlay hidden"></div>
+  </section>
+
+  <!-- touch controls shared by lobby and game -->
+  <div id="touch" class="touch">
+    <div id="joy" class="joy"><div id="joy-knob" class="knob"></div></div>
+    <button id="touch-use" class="touch-use" type="button">Use</button>
+    <button id="touch-atk" class="touch-atk" type="button">Push</button>
+  </div>
+</div>
+<div id="toasts"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.5/socket.io.min.js"></script>
+<script src="{{ url_for('static', filename='js/avatar.js') }}"></script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
