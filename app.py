@@ -722,4 +722,4 @@ if __name__ == "__main__":
     print("\n  Hide & Seek Safari is running!")
     print("  This computer : http://localhost:5000")
     print(f"  Friends (same Wi-Fi) : http://{lan_ip()}:5000\n")
-    socketio.run(app, host="0.0.0.0", port=5000, allow_unsafe_werkzeug=True)
+    socketio.run(app, host="0.0.0.0", port=int(os.environ.get("PORT", 5000)), allow_unsafe_werkzeug=True)
